@@ -23,9 +23,11 @@
 # waiting days for a button press.
 #
 # Worth remembering if hangs persist: the N2820 is Bay Trail, whose deep C-state
-# erratum is the classic cause of random freezes; `intel_idle.max_cstate=1` is
-# the usual workaround. Not enabled here — the evidence above points at the IO
-# path rather than idle states, and one variable at a time.
+# erratum (VLP52, kernel bug 109051) is the classic cause of total freezes that
+# leave nothing in the journal. It was left out while the evidence favoured the
+# IO path; after four hangs in one day with smartctl clean and the panic policy
+# silent, it is enabled as well — C6/C7 transitions are the one thing that
+# matches "everything stops, nothing is logged".
 #
 # 2026-11-29 update: a fourth hang at 12:10:54 with the watchdog armed at 60 s,
 # and this time smartctl came back clean an hour later, so the media is probably
@@ -54,7 +56,35 @@
   #
   # 0 = max_performance, i.e. link power management off. Costs a fraction of a
   # watt on an always-on box; removes the state transition that keeps failing.
-  boot.kernelParams = [ "ahci.mobile_lpm_policy=0" ];
+  #
+  # The kernel parameter alone is not enough here: after a reboot the links still
+  # reported `keep_firmware_settings`, so the driver-level default is being
+  # ignored on this PCH. Pin it explicitly instead — the udev rule for hosts that
+  # appear later, the unit for the ones present at boot.
+  boot.kernelParams = [
+    "ahci.mobile_lpm_policy=0"
+    "intel_idle.max_cstate=1"
+  ];
+
+  services.udev.extraRules = ''
+    ACTION=="add|change", SUBSYSTEM=="scsi_host", KERNEL=="host*", ATTR{link_power_management_policy}="max_performance"
+  '';
+
+  systemd.services.hex-ahci-lpm = {
+    description = "Pin SATA link power management to max_performance";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-udevd.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      for f in /sys/class/scsi_host/host*/link_power_management_policy; do
+        [ -w "$f" ] || continue
+        echo max_performance > "$f"
+      done
+    '';
+  };
 
   # ...but a wedged box does not panic by itself, so give the kernel reasons to.
   # The 2026-11-29 outage (12:10:54, back only at 13:59 after a physical press)
