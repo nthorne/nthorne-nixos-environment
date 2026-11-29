@@ -79,10 +79,18 @@
       RemainAfterExit = true;
     };
     script = ''
+      # Only the port with a device on it accepts this; an unused AHCI port
+      # answers EOPNOTSUPP, which is not a failure worth flagging.
       for f in /sys/class/scsi_host/host*/link_power_management_policy; do
-        [ -w "$f" ] || continue
-        echo max_performance > "$f"
+        [ -e "$f" ] || continue
+        host=$(basename "$(dirname "$f")")
+        if echo max_performance >"$f" 2>/dev/null; then
+          echo "$host: max_performance"
+        else
+          echo "$host: not supported (no device on this port) — left alone"
+        fi
       done
+      exit 0
     '';
   };
 
