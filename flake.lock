@@ -285,11 +285,11 @@
     "nix-secrets": {
       "locked": {
         "allRefs": false,
-        "lastModified": 1795944296,
-        "narHash": "sha256-tnEcyKEr/vSGUwQo5bTScSI/h1VXkD+av9Uuxp2yCZ4=",
+        "lastModified": 1795956895,
+        "narHash": "sha256-/yNRvrqjbjcf2D0miRe+bBB5zW4A6nMMdm4EFfCmCWo=",
         "ref": "main",
-        "rev": "76390afbc79d566abd9f59dc25369d88d83138e4",
-        "revCount": 10,
+        "rev": "1a3f9e9310acf89f214f84232a14542c9ca8eb8f",
+        "revCount": 11,
         "type": "git",
         "url": "ssh://git@github.com/nthorne/nix-secrets.git"
       },
