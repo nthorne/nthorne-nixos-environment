@@ -26,6 +26,13 @@
 # erratum is the classic cause of random freezes; `intel_idle.max_cstate=1` is
 # the usual workaround. Not enabled here — the evidence above points at the IO
 # path rather than idle states, and one variable at a time.
+#
+# 2026-11-29 update: a fourth hang at 12:10:54 with the watchdog armed at 60 s,
+# and this time smartctl came back clean an hour later, so the media is probably
+# not what dies — the link/IO path is. That is precisely the case the hardware
+# watchdog cannot rescue, which is why the kernel now gets told to panic on a
+# wedged task instead (below). Next lever if hangs continue: `libata.force=noncq`
+# and disabling fstrim, both of which exercise the path that keeps failing.
 { ... }:
 {
   # Hardware watchdog. PID1 pings it; a wedged kernel stops pinging and the PCH
@@ -35,4 +42,23 @@
 
   # Reboot ten seconds after a panic instead of hanging forever.
   boot.kernel.sysctl."kernel.panic" = 10;
+
+  # ...but a wedged box does not panic by itself, so give the kernel reasons to.
+  # The 2026-11-29 outage (12:10:54, back only at 13:59 after a physical press)
+  # is the proof: the iTCO watchdog was armed with a 60 s timeout and still did
+  # not fire, and the journal stops mid-line with no shutdown target. That is
+  # the shape of a dead IO path — processes blocked in D-state forever, nothing
+  # reaching the watchdog, nothing written to disk.
+  #
+  # The hung-task detector turns that silence into a panic, and kernel.panic
+  # turns the panic into a reboot ~70 s later:
+  boot.kernel.sysctl = {
+    "kernel.hung_task_panic" = 1;
+    "kernel.hung_task_timeout_secs" = 60;
+    # Same idea for CPU-side wedges: NMI/hard lockup and soft lockup both panic
+    # instead of printing a warning nobody is watching.
+    "kernel.nmi_watchdog" = 1;
+    "kernel.softlockup_panic" = 1;
+    "kernel.hardlockup_panic" = 1;
+  };
 }
