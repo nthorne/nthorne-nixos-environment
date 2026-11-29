@@ -43,6 +43,19 @@
   # Reboot ten seconds after a panic instead of hanging forever.
   boot.kernel.sysctl."kernel.panic" = 10;
 
+  # Keep the SATA link out of low-power states.
+  #
+  # Every hang so far ends with the journal stopping mid-line, an unclean ext4
+  # recovery on the next boot, and (reported twice now) "I/O error" lines on the
+  # console — i.e. the kernel screaming about the disk while the disk-attached
+  # journald can write none of it. ALPM lets the AHCI link gate its clock when
+  # idle, and this combination (Bay Trail PCH + an Intel 535 with the
+  # zeroaftertrim quirk) is a known source of link timeouts that never recover.
+  #
+  # 0 = max_performance, i.e. link power management off. Costs a fraction of a
+  # watt on an always-on box; removes the state transition that keeps failing.
+  boot.kernelParams = [ "ahci.mobile_lpm_policy=0" ];
+
   # ...but a wedged box does not panic by itself, so give the kernel reasons to.
   # The 2026-11-29 outage (12:10:54, back only at 13:59 after a physical press)
   # is the proof: the iTCO watchdog was armed with a 60 s timeout and still did
