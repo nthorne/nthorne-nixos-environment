@@ -154,6 +154,13 @@ in
       "hex/hermes/dashboard_secret" = { };
       # Fine-grained PAT, Pull requests: write only, for `gh pr create`
       "hex/hermes/github_token" = { };
+      # Backblaze B2 archive of the weekly Hermes backup, plus the password the
+      # archive is encrypted with. These belong here and not in a hand-edited
+      # .env: the env file below is regenerated from this template on every
+      # start, so anything added by hand is silently lost on the next boot.
+      "hex/hermes/hermes_backblaze_backup_key_id" = { };
+      "hex/hermes/hermes_backblaze_backup_key_value" = { };
+      "hex/hermes/hermes_backup_password" = { };
     };
 
     templates."hermes-env" = {
@@ -172,6 +179,16 @@ in
         HERMES_DASHBOARD_BASIC_AUTH_SECRET=${config.sops.placeholder."hex/hermes/dashboard_secret"}
         # gh reads GH_TOKEN itself; the PAT is scoped to Pull requests: write
         GH_TOKEN=${config.sops.placeholder."hex/hermes/github_token"}
+        # Weekly backup: rclone uses these for the B2 bucket, and the script
+        # encrypts the archive with the password. Rendered here so a reboot
+        # cannot drop them.
+        HERMES_BACKBLAZE_BACKUP_KEY_ID=${
+          config.sops.placeholder."hex/hermes/hermes_backblaze_backup_key_id"
+        }
+        HERMES_BACKBLAZE_BACKUP_KEY_VALUE=${
+          config.sops.placeholder."hex/hermes/hermes_backblaze_backup_key_value"
+        }
+        HERMES_BACKUP_PASSWORD=${config.sops.placeholder."hex/hermes/hermes_backup_password"}
       '';
     };
   };
