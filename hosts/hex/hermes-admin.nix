@@ -33,7 +33,22 @@ let
     esac
     echo "activating $target"
     nix-env -p /nix/var/nix/profiles/system --set "$target"
-    exec "$target/bin/switch-to-configuration" switch
+    # Run the switch in its own transient unit, and wait for it.
+    #
+    # switch-to-configuration stops every unit whose definition changed — which
+    # includes this one whenever hex-apply's own script is part of the change,
+    # and again whenever a nixpkgs bump rewrites the unit text. Stopping
+    # hex-apply signals the process running switch-to-configuration mid-flight:
+    # GRUB and the profile are already updated, the userspace half is not, and
+    # the unit is left failed. Handing the switch to a transient unit keeps it
+    # outside this cgroup so that self-stop cannot abort it.
+    exec ${pkgs.systemd}/bin/systemd-run \
+      --unit="hex-switch-$$" \
+      --description="switch-to-configuration for $target" \
+      --collect \
+      --wait \
+      --pipe \
+      "$target/bin/switch-to-configuration" switch
   '';
 in
 {
@@ -48,6 +63,11 @@ in
       RemainAfterExit = false;
       ExecStart = "${hexApply}";
     };
+    # switch-to-configuration must never stop this unit: it is the unit running
+    # the switch. The flag is read from the *new* definition, so it also protects
+    # the transition into the generation that introduces it.
+    restartIfChanged = false;
+    stopIfChanged = false;
   };
 
   # `systemctl start hex-reboot` reboots the host. The unit exists because the
