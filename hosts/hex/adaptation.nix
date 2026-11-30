@@ -33,6 +33,11 @@ in
 
       # Define on which hard drive you want to install Grub.
       device = "/dev/sda"; # or "nodev" for efi only
+
+      # A Memtest86+ entry, for the one check this box has never had. Boot it
+      # once from the menu (`grub-reboot "Memtest86+"` sets it for the next
+      # boot only) and let it run several passes; it does not exit by itself.
+      memtest86.enable = true;
     };
   };
 

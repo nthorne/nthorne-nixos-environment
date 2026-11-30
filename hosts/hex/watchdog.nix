@@ -64,6 +64,11 @@
   boot.kernelParams = [
     "ahci.mobile_lpm_policy=0"
     "intel_idle.max_cstate=1"
+    # Without NCQ the kernel issues one command at a time per port, so a link
+    # that stops answering shows up as a timeout instead of a wedged queue. This
+    # is the cheapest test of "writes stop returning": if the freezes stop, the
+    # queue/link path is implicated and the drive or the cable is the problem.
+    "libata.force=noncq"
   ];
 
   services.udev.extraRules = ''
