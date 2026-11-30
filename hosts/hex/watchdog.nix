@@ -35,7 +35,7 @@
 # watchdog cannot rescue, which is why the kernel now gets told to panic on a
 # wedged task instead (below). Next lever if hangs continue: `libata.force=noncq`
 # and disabling fstrim, both of which exercise the path that keeps failing.
-{ ... }:
+{ pkgs, ... }:
 {
   # Hardware watchdog. PID1 pings it; a wedged kernel stops pinging and the PCH
   # resets the box. 60 s is well above any legitimate stall on this hardware and
@@ -69,6 +69,11 @@
     # is the cheapest test of "writes stop returning": if the freezes stop, the
     # queue/link path is implicated and the drive or the cable is the problem.
     "libata.force=noncq"
+    # Cold reset on reboot. A warm reset leaves the 535 in a state this PCH's
+    # firmware cannot enumerate: the next POST stops at "no bootable device
+    # found" and only a physical power-on brings it back (2026-11-30 19:20). A
+    # cold reset re-powers the SATA device first, so a reboot recovers by itself.
+    "reboot=c"
   ];
 
   services.udev.extraRules = ''
@@ -93,6 +98,37 @@
           echo "$host: max_performance"
         else
           echo "$host: not supported (no device on this port) — left alone"
+        fi
+      done
+      exit 0
+    '';
+  };
+
+  # Keep the SSDs out of their own power-saving states.
+  #
+  # hdparm -B 255 disables APM (the drive's idle power policy) and -S 0 disables
+  # standby, so the drive no longer decides to power down while the host is idle.
+  # The kernel knobs above only cover host-initiated link states; a drive that
+  # powers itself down and fails to come back is exactly the 2026-11-30 failure:
+  # the journal stops mid-line at 19:35, and the reset that follows ends at
+  # "no bootable device found" until the box is physically powered off and on.
+  systemd.services.hex-ssd-power = {
+    description = "Disable APM and standby on the SATA SSDs";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      for d in /sys/block/sd*; do
+        [ -e "$d/queue/rotational" ] || continue
+        [ "$(cat "$d/queue/rotational")" = 0 ] || continue
+        dev=/dev/$(basename "$d")
+        if ${pkgs.hdparm}/bin/hdparm -B 255 -S 0 "$dev" >/dev/null; then
+          echo "$dev: APM off, standby off"
+        else
+          echo "$dev: hdparm failed (drive may not support APM)"
         fi
       done
       exit 0
