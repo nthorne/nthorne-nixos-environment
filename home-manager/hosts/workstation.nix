@@ -49,7 +49,5 @@
       ];
       firefoxGnomeTheme.enable = true;
     };
-
-    wayprompt.enable = false;
   };
 }
