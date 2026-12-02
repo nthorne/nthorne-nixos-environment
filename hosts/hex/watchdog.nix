@@ -38,9 +38,10 @@
 { pkgs, ... }:
 {
   # Hardware watchdog. PID1 pings it; a wedged kernel stops pinging and the PCH
-  # resets the box. 60 s is well above any legitimate stall on this hardware and
-  # below the point where a hang costs a human intervention.
-  systemd.settings.Manager.RuntimeWatchdogSec = "60s";
+  # resets the box. A userspace watchdog cannot help a hard wedge — this is the
+  # only thing that can — so the timeout is short: 20 s is far above any
+  # legitimate stall on this hardware and caps a freeze at half a minute.
+  systemd.settings.Manager.RuntimeWatchdogSec = "20s";
 
   # Reboot ten seconds after a panic instead of hanging forever.
   boot.kernel.sysctl."kernel.panic" = 10;
@@ -165,32 +166,55 @@
       pkgs.coreutils
     ];
     script = ''
-      say() { printf '%s hex-ro-watchdog: %s\n' "$(date -Is)" "$*" >/dev/console 2>/dev/null; }
-      root_ro() { findmnt -no OPTIONS --mountpoint / | tr ',' '\n' | grep -qx ro; }
+      say() {
+        msg="$(date -Is) hex-ro-watchdog: $*"
+        printf '%s\n' "$msg" >/dev/console 2>/dev/null
+        printf '%s\n' "$msg"
+      }
+      # A write is the only reliable test: ext4 sets the superblock read-only on
+      # error, which is not always reflected in the mount options. timeout(1)
+      # keeps a dead device (write hangs in D state) from wedging the watchdog
+      # itself instead of reporting the failure.
+      root_writable() {
+        if timeout 10 touch /.hex-ro-watchdog-probe 2>/dev/null; then
+          rm -f /.hex-ro-watchdog-probe
+          return 0
+        fi
+        return 1
+      }
 
       for _ in $(seq 1 60); do
-        root_ro || break
+        root_writable && break
         sleep 5
       done
-      if root_ro; then
-        say "root still read-only five minutes after boot - not rebooting"
+      if ! root_writable; then
+        say "root still not writable five minutes after boot - not rebooting"
         exit 0
       fi
-      say "watching / (read-write)"
+      say "watching / (writable)"
 
+      fails=0
       while :; do
         sleep 5
-        root_ro || continue
+        if root_writable; then
+          fails=0
+          continue
+        fi
+        fails=$((fails + 1))
+        say "root write probe failed (''${fails}/2)"
+        [ "$fails" -lt 2 ] && continue
         up=$(cut -d. -f1 /proc/uptime)
         if [ "$up" -lt 120 ]; then
-          say "root read-only at ''${up}s uptime - too early to reboot, waiting"
+          say "not writable at ''${up}s uptime - too early to reboot, waiting"
           sleep 300
-          root_ro || { say "read-write again, resuming"; continue; }
+          fails=0
+          continue
         fi
-        say "root filesystem is read-only - rebooting (cold reset)"
+        say "root filesystem is not writable - rebooting (cold reset)"
         systemctl reboot --force || echo b >/proc/sysrq-trigger
         sleep 120
         say "reboot did not take effect"
+        fails=0
       done
     '';
   };
