@@ -135,6 +135,66 @@
     '';
   };
 
+  # Reboot when the root filesystem goes read-only.
+  #
+  # When the link dies mid-write, ext4 remounts / read-only. The box stays up in
+  # a state that looks online and does nothing: journald can only print
+  # "Read-only file system, message dropped" to the console, nothing can be
+  # written again, and it never recovers on its own. That is the 2026-12-02
+  # sequence (boots of 2-6 minutes, console full of dropped messages, no
+  # journal for the failures at all).
+  #
+  # Watching the mount options turns that state into a reboot, and `reboot=c`
+  # turns the reboot into a cold reset, which is what brings this drive back.
+  #
+  # Two deliberate limits: a root that is read-only five minutes after boot is
+  # left alone (that is fsck/fstab, and rebooting would only loop), and one
+  # reboot per boot — the counter is the process lifetime, so a drive that dies
+  # on every boot reboots roughly once per boot until someone intervenes.
+  systemd.services.hex-ro-watchdog = {
+    description = "Reboot when the root filesystem goes read-only";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" ];
+    serviceConfig = {
+      Type = "simple";
+      Restart = "on-failure";
+      RestartSec = "30s";
+    };
+    path = [
+      pkgs.util-linux
+      pkgs.coreutils
+    ];
+    script = ''
+      say() { printf '%s hex-ro-watchdog: %s\n' "$(date -Is)" "$*" >/dev/console 2>/dev/null; }
+      root_ro() { findmnt -no OPTIONS --mountpoint / | tr ',' '\n' | grep -qx ro; }
+
+      for _ in $(seq 1 60); do
+        root_ro || break
+        sleep 5
+      done
+      if root_ro; then
+        say "root still read-only five minutes after boot - not rebooting"
+        exit 0
+      fi
+      say "watching / (read-write)"
+
+      while :; do
+        sleep 5
+        root_ro || continue
+        up=$(cut -d. -f1 /proc/uptime)
+        if [ "$up" -lt 120 ]; then
+          say "root read-only at ''${up}s uptime - too early to reboot, waiting"
+          sleep 300
+          root_ro || { say "read-write again, resuming"; continue; }
+        fi
+        say "root filesystem is read-only - rebooting (cold reset)"
+        systemctl reboot --force || echo b >/proc/sysrq-trigger
+        sleep 120
+        say "reboot did not take effect"
+      done
+    '';
+  };
+
   # ...but a wedged box does not panic by itself, so give the kernel reasons to.
   # The 2026-11-29 outage (12:10:54, back only at 13:59 after a physical press)
   # is the proof: the iTCO watchdog was armed with a 60 s timeout and still did
