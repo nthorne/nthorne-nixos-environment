@@ -16,7 +16,7 @@
       insomnia
       libxml2
       lnav
-      nvtopPackages.full
+      nvtop
       p7zip
       remmina
       tmuxinator
