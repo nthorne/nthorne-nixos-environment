@@ -325,17 +325,6 @@ in
       # Substitute docker with podman
       dockerCompat = true;
     };
-
-    libvirtd = {
-      enable = true;
-      qemu = {
-        # This is the default, but it's good to be explicit
-        package = pkgs.qemu_kvm;
-        # Enable other features as needed, e.g., for shared folders
-        vhostUserPackages = with pkgs; [ virtiofsd ];
-        swtpm.enable = true;
-      };
-    };
   };
 
   networking = {
@@ -362,9 +351,6 @@ in
       enable = true;
       wifi.powersave = false;
 
-      # Tell NetworkManager to ignore br0 (managed by libvirt)
-      unmanaged = [ "br0" ];
-
       # Explicitly enable all plugins that used to be default, to
       # have a functioning VPN
       # plugins = with pkgs; [
@@ -388,8 +374,6 @@ in
 
       # Trust libvirt bridge interfaces for VM networking
       trustedInterfaces = [
-        "virbr0"
-        "virbr1"
         "docker0"
       ];
 
@@ -415,10 +399,6 @@ in
   # $ nix-env -qaP | grep wget
   environment.systemPackages = with pkgs; [
     gnupg
-
-    virt-manager
-    qemu
-    virtiofsd
   ];
 
   # programs.openvpn3.enable = true;
