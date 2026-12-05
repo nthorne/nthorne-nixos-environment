@@ -131,6 +131,16 @@ in
         host = "0.0.0.0";
         port = 9120;
       };
+
+      # Destination for cron results and cross-platform messages. Declared here
+      # because /sethome cannot persist it: a nixos-managed install refuses
+      # config.yaml and .env writes ("managed by nixos"), so the command replies
+      # success and saves nothing. Nix wins the activation merge either way.
+      platforms.discord.home_channel = {
+        platform = "discord";
+        chat_id = "1568984574913028128";
+        name = "general";
+      };
     };
 
     # Secrets: rendered from sops-nix into a DOTENV file
