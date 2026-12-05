@@ -141,6 +141,8 @@ in
         chat_id = "1568984574913028128";
         name = "general";
       };
+
+      platforms.discord.require_mention = false;
     };
 
     # Secrets: rendered from sops-nix into a DOTENV file
