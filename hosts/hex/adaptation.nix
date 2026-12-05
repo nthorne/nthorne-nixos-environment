@@ -112,13 +112,23 @@ in
     extraDependencyGroups = [ "messaging" ];
 
     # git needs an ssh client for git+ssh remotes; the hermes service PATH
-    # carries none of its own.
-    extraPackages = [ pkgs.openssh ];
+    # carries none of its own. Chromium comes from nixpkgs because the build
+    # Hermes downloads itself is linked against a generic glibc and refuses to
+    # start here ("Could not start dynamically linked executable"), which left
+    # browser_exec unusable on this host.
+    extraPackages = [
+      pkgs.openssh
+      pkgs.chromium
+    ];
 
     settings = {
       # Matches what the per-user install runs today, so the config merge
       # during the migration does not silently change the model.
       model.default = "deepseek/deepseek-v4.1-flash-1017";
+
+      # Which browser browser_exec launches. Unset, Hermes picks its packaged
+      # Chromium (unrunnable on NixOS); this is the first path it consults.
+      browser.executable_path = "${pkgs.chromium}/bin/chromium";
 
       # Browser-hosted web app, served by the gateway's own HTTP listener.
       # The webapp accepts only a loopback or a wildcard bind; a wildcard
