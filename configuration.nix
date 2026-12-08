@@ -9,6 +9,7 @@
     age
     git
     git-agecrypt
+    just
     terminus_font
     unzip
 
