@@ -12,15 +12,42 @@ assert_git_clean:
 tag_generation:
   #!/usr/bin/env bash
   set -euo pipefail
-  generation=$(sudo nix-env --list-generations --profile /nix/var/nix/profiles/system | fgrep current | awk '{print $1}')
+  # Read the current generation off the profile symlink instead of asking
+  # `nix-env --list-generations`, so this also works where sudo is unavailable
+  # (the Hermes agent's sandbox runs with NoNewPrivileges).
+  generation=$(basename "$(readlink /nix/var/nix/profiles/system)" | sed -E 's/^system-([0-9]+)-link$/\1/')
   host=$(hostname)
   tag="${host}-${generation}"
-  if ! git tag | grep -q "${tag}"; then
+  if ! git tag | grep -q "^${tag}$"; then
     git tag "${tag}"
   fi
 
-switch: assert_git_clean && tag_generation
-  nixos-rebuild switch --sudo --flake .# && rm -f result 
+# Switch this host to the config in the working tree, then tag the generation.
+#
+# Two paths, same result:
+#   - a human shell with sudo: `nixos-rebuild switch` as before;
+#   - the Hermes agent (NoNewPrivileges, no sudo): build the toplevel, point
+#     ~/.hermes/hex-target at it and let the reviewed root unit hex-apply do the
+#     activation. Same contract as before this recipe existed, just reachable
+#     through `just switch`.
+switch: assert_git_clean
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if sudo -n true 2>/dev/null; then
+    nixos-rebuild switch --sudo --flake .#
+  else
+    host=$(hostname)
+    toplevel=$(nix build ".#nixosConfigurations.${host}.config.system.build.toplevel" --no-link --print-out-paths)
+    case "$toplevel" in
+      /nix/store/*-nixos-system-*) ;;
+      *) echo "refusing: build produced $toplevel" >&2; exit 1 ;;
+    esac
+    target=${HERMES_HOME:-$HOME/.hermes}/hex-target
+    ln -sfn "$toplevel" "$target"
+    systemctl start hex-apply
+  fi
+  rm -f result
+  just tag_generation
 
 test:
   nixos-rebuild test --sudo --flake .# && rm result
