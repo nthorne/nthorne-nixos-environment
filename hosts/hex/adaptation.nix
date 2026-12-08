@@ -115,10 +115,13 @@ in
     # carries none of its own. Chromium comes from nixpkgs because the build
     # Hermes downloads itself is linked against a generic glibc and refuses to
     # start here ("Could not start dynamically linked executable"), which left
-    # browser_exec unusable on this host.
+    # browser_exec unusable on this host. git-crypt is the smudge/clean filter
+    # for the git-crypt'd Obsidian vault (~/src/notes): git re-executes it by
+    # name, so it has to be on this PATH rather than fetched per invocation.
     extraPackages = [
       pkgs.openssh
       pkgs.chromium
+      pkgs.git-crypt
     ];
 
     settings = {
