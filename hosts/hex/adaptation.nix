@@ -143,6 +143,11 @@ in
       };
 
       platforms.discord.require_mention = false;
+
+      # Chat verbosity on Discord: final answers only, no "💻 terminal …" bubble
+      # per tool call. A hand edit to ~/.hermes/config.yaml does not survive an
+      # activation (Nix wins the merge), so it belongs here.
+      display.platforms.discord.tool_progress = "off";
     };
 
     # Secrets: rendered from sops-nix into a DOTENV file
