@@ -260,7 +260,8 @@ def process_episode(src: Path, dst: Path, target_lufs: float, tp: float, bitrate
 
 
 def build_feed(channel: ET.Element, manifest: list[dict], base_url: str, out: Path, keep: int) -> None:
-    root = ET.Element("rss", {"version": "2.0", "xmlns:itunes": ITUNES_NS})
+    ET.register_namespace("itunes", ITUNES_NS)
+    root = ET.Element("rss", {"version": "2.0"})
     ch = ET.SubElement(root, "channel")
     for tag in ("title", "link", "description", "language", "copyright"):
         v = channel.findtext(tag)
