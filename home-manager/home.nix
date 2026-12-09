@@ -146,6 +146,8 @@ in
         enable = true;
         arguments = [
           "--smart-case"
+          "--hidden"
+          "--glob=!.git/*"
         ];
       };
 
