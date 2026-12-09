@@ -11,6 +11,8 @@ use std::io::{self, BufWriter, Write};
 struct Requirement {
     name: String,
     alias: Option<String>,
+    #[serde(rename = "Version")]
+    version: Option<String>,
     note: String,
     #[serde(rename = "Stereotype")]
     stereotype: Option<String>,
@@ -19,7 +21,7 @@ struct Requirement {
     #[serde(rename = "Requirement:Stakeholder")]
     stakeholder: Option<String>,
     linked_requirements: Vec<Requirement>,
-    #[serde(skip)]
+    #[serde(rename = "ea_guid")]
     guid: Option<String>,
     #[serde(skip)]
     raw_note: String,
@@ -37,6 +39,7 @@ struct RequirementRecord {
     guid: Option<String>,
     name: String,
     alias: Option<String>,
+    version: Option<String>,
     note: String,
     raw_note: String,
     link_guids: Vec<String>,
@@ -106,7 +109,7 @@ fn run() -> io::Result<()> {
 
     let mut statement = conn
         .prepare(
-            "SELECT o.ea_guid, o.Name, o.Alias, o.Note, o.Stereotype,
+            "SELECT o.ea_guid, o.Name, o.Alias, o.Version, o.Note, o.Stereotype,
                     (SELECT p.Value
                      FROM t_objectproperties p
                      WHERE p.Object_ID = o.Object_ID AND p.Property = 'TruckModels'
@@ -129,6 +132,7 @@ fn run() -> io::Result<()> {
                 row.get::<_, Option<String>>(4)?,
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
             ))
         })
         .expect("Failed to query requirements")
@@ -138,13 +142,14 @@ fn run() -> io::Result<()> {
     let records = rows
         .into_iter()
         .map(
-            |(guid, name, alias, raw_note, stereotype, truck_models, stakeholder)| {
+            |(guid, name, alias, version, raw_note, stereotype, truck_models, stakeholder)| {
                 let raw_note = raw_note.unwrap_or_default();
                 let ParsedNote { text, link_guids } = parse_note(&raw_note);
                 RequirementRecord {
                     guid,
                     name,
                     alias,
+                    version,
                     note: text,
                     raw_note,
                     link_guids,
@@ -255,6 +260,7 @@ fn build_requirement(
     Requirement {
         name: record.name.clone(),
         alias: record.alias.clone(),
+        version: record.version.clone(),
         note: record.note.clone(),
         stereotype: record.stereotype.clone(),
         truck_models: record.truck_models.clone(),
@@ -269,6 +275,7 @@ fn requirement_without_links(record: &RequirementRecord) -> Requirement {
     Requirement {
         name: record.name.clone(),
         alias: record.alias.clone(),
+        version: record.version.clone(),
         note: record.note.clone(),
         stereotype: record.stereotype.clone(),
         truck_models: record.truck_models.clone(),
@@ -761,6 +768,23 @@ mod tests {
     }
 
     #[test]
+    fn json_includes_requirement_guid_and_version() {
+        let mut requirement = output_requirement(
+            "{aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa}",
+            "Root",
+            "ROOT",
+            "",
+            Vec::new(),
+        );
+        requirement.version = Some("2.0".to_string());
+
+        let json = serde_json::to_value(requirement).unwrap();
+
+        assert_eq!(json["ea_guid"], "{aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa}");
+        assert_eq!(json["Version"], "2.0");
+    }
+
+    #[test]
     fn parses_note_markup_and_extracts_ordered_element_links() {
         let parsed = parse_note(
             r#"<p><b>Need</b> <a href="$element://{9BE55DB6-C744-4505-9BC5-03904DF3E9FF}"><u>MOD-VCM-LHS-162</u></a> &gt; value</p><ol><li>first</li><li>second</li></ol><a href="https://example.com">external</a>"#,
@@ -904,6 +928,7 @@ mod tests {
             guid: Some(guid.to_string()),
             name: name.to_string(),
             alias: Some(name.to_string()),
+            version: None,
             note: name.to_string(),
             raw_note: String::new(),
             link_guids: link_guids.iter().map(|guid| guid.to_string()).collect(),
@@ -923,6 +948,7 @@ mod tests {
         Requirement {
             name: name.to_string(),
             alias: Some(alias.to_string()),
+            version: None,
             note: parse_note(raw_note).text,
             stereotype: None,
             truck_models: None,

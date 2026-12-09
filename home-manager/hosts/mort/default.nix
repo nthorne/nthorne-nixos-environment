@@ -5,7 +5,7 @@
   ...
 }@args:
 let
-  eaSearch = pkgs.callPackage ./packages/ea-search.nix { };
+  eaTools = flake-inputs.ea-search-tools.packages.${pkgs.stdenv.hostPlatform.system};
 
   copilotWrapped = pkgs.writeShellScriptBin "copilot-wrapped" ''
     exec ${lib.getExe pkgs.github-copilot-cli} \
@@ -38,7 +38,9 @@ in
       xlsx2csv
 
       flake-inputs.robotcode.packages.${pkgs.stdenv.hostPlatform.system}.default
-      eaSearch
+      eaTools.ea-search
+      eaTools.ea-diff
+      eaTools.ea-show
     ];
 
     nixvim = {

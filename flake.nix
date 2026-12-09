@@ -53,6 +53,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    ea-search-tools = {
+      url = "path:./home-manager/hosts/mort/packages/ea-search/";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     hermes-agent.url = "github:NousResearch/hermes-agent";
   };
   outputs =
