@@ -39,6 +39,10 @@ AD_MIN_SECONDS = 2.0
 AD_MERGE_GAP = 1.5
 AD_PAD = 0.8
 
+# Bumped whenever the render pipeline changes in a way that makes existing
+# renders stale; episodes recorded with a lower version are re-rendered.
+RENDER_VERSION = 2
+
 
 def log(msg: str) -> None:
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
@@ -227,11 +231,9 @@ def process_episode(src: Path, dst: Path, target_lufs: float, tp: float, bitrate
         raise RuntimeError("ad detector removed the whole episode")
 
     integrated_kept, peak_kept = measure_kept(src, keep)
-    gain = target_lufs - integrated_kept
-    headroom = tp - peak_kept
-    if gain > headroom:
-        log(f"  peak-limited: gain {gain:+.1f} dB clamped to {headroom:+.1f} dB")
-        gain = headroom
+    gain = min(target_lufs - integrated_kept, 12.0)
+    if peak_kept + gain > tp:
+        log(f"  limiter engaged: peak {peak_kept:+.1f} dBFS + gain {gain:+.1f} dB > {tp:+.1f}")
 
     chain = []
     if cuts:
@@ -239,6 +241,9 @@ def process_episode(src: Path, dst: Path, target_lufs: float, tp: float, bitrate
         chain.append(f"aselect='{expr}',asetpts=N/SR/TB")
         chain.append("afade=t=in:st=0:d=0.05")
     chain.append(f"volume={gain:.2f}dB")
+    # Isolated clipped samples in the source must not drag the whole episode
+    # down; trim only those peaks instead.
+    chain.append("alimiter=limit=0.794:level=false")
     run(["ffmpeg", "-hide_banner", "-y", "-i", str(src), "-vn", "-map", "0:a",
          "-af", ",".join(chain), "-c:a", "libmp3lame", "-b:a", bitrate, "-ac", "1",
          "-ar", "44100", "-map_metadata", "-1", str(dst)])
@@ -320,12 +325,15 @@ def main() -> int:
         d.mkdir(parents=True, exist_ok=True)
     manifest_path = state / "manifest.json"
     manifest: list[dict] = json.loads(manifest_path.read_text()) if manifest_path.exists() else []
-    done = {e["guid"] for e in manifest}
+    done = {e["guid"]: e for e in manifest}
 
     with http_get(args.feed, timeout=120) as r:
         channel, episodes = load_feed(r.read())
     episodes.sort(key=lambda e: e.pubdate, reverse=True)
-    todo = [e for e in episodes if e.guid not in done]
+    todo = [
+        e for e in episodes
+        if e.guid not in done or done[e.guid].get("render_version", 1) < RENDER_VERSION
+    ]
     if not manifest:
         todo = todo[: args.first_run_count]
     todo = todo[: args.max_per_run]
@@ -343,7 +351,7 @@ def main() -> int:
             res = process_episode(src, dst, args.target_lufs, args.tp, args.bitrate)
         finally:
             src.unlink(missing_ok=True)
-        manifest.append({
+        manifest = [m for m in manifest if m["guid"] != ep.guid] + [{
             "guid": ep.guid,
             "title": ep.title,
             "pubdate": format_datetime(ep.pubdate),
@@ -352,10 +360,11 @@ def main() -> int:
             "size": res.size,
             "duration_s": res.duration_s,
             "image_url": ep.image_url,
+            "render_version": RENDER_VERSION,
             "input_lufs": res.input_lufs,
             "output_lufs": res.output_lufs,
             "cuts": [[round(a, 1), round(b, 1)] for a, b in res.cuts],
-        })
+        }]
         manifest_path.write_text(json.dumps(manifest, indent=1))
         log(f"  {res.input_lufs:.1f} -> {res.output_lufs:.1f} LUFS, cut {len(res.cuts)} block(s) "
             f"{[tuple(round(x) for x in c) for c in res.cuts]}, {res.size / 1e6:.1f} MB")
