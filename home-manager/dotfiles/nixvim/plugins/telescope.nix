@@ -48,12 +48,6 @@ _: {
           "<leader>sc" = {
             action = "commands";
           };
-          "<leader>sy" = {
-            action = "lsp_document_symbols";
-          };
-          "<leader>sY" = {
-            action = "lsp_dynamic_workspace_symbols";
-          };
           "<leader>sr" = {
             action = "registers";
           };
@@ -62,6 +56,21 @@ _: {
           };
           "grr" = {
             action = "lsp_references";
+          };
+          "<leader>sli" = {
+            action = "lsp_incoming_calls";
+          };
+          "<leader>slo" = {
+            action = "lsp_outgoing_calls";
+          };
+          "<leader>slr" = {
+            action = "lsp_references";
+          };
+          "<leader>sls" = {
+            action = "lsp_document_symbols";
+          };
+          "<leader>slS" = {
+            action = "lsp_dynamic_workspace_symbols";
           };
         };
         luaConfig.post = ''
