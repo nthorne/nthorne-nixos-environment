@@ -93,10 +93,12 @@ in
         return polkit.Result.NOT_HANDLED;
       }
 
-      // Let the agent activate a generation it built, and reboot when asked.
+      // Let the agent activate a generation it built, and kick off the
+      // podcast re-render it owns (so a feed can be refreshed on request).
       if (action.id === "org.freedesktop.systemd1.manage-units" &&
           (action.lookup("unit") === "hex-apply.service" ||
-           action.lookup("unit") === "hex-reboot.service") &&
+           action.lookup("unit") === "hex-reboot.service" ||
+           action.lookup("unit") === "podcast-sleep.service") &&
           (action.lookup("verb") === "start" || action.lookup("verb") === "restart")) {
         return polkit.Result.YES;
       }
