@@ -26,7 +26,7 @@ from email.utils import format_datetime, parsedate_to_datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-USER_AGENT = "AntennaPod/3.8.0 (podcast re-leveler)"
+USER_AGENT = "AntennaPod/3.8.0"
 ITUNES_NS = "http://www.itunes.com/dtds/podcast-1.0.dtd"
 CONTENT_NS = "http://purl.org/rss/1.0/modules/content/"
 
