@@ -119,6 +119,9 @@ _: {
         },
       }
 
+      -- close enough
+      dap.configurations.c = dap.configurations.cpp
+
       local dapui = require("dapui")
       dapui.setup()
 
