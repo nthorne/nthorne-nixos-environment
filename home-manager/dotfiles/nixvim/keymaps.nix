@@ -9,6 +9,12 @@ _: {
       }
       {
         mode = "n";
+        key = "<leader>w";
+        action = "<cmd>w<CR>";
+        options.desc = "Write buffer";
+      }
+      {
+        mode = "n";
         key = "<F2>";
         action = "<cmd>cw<CR>";
       }
