@@ -179,6 +179,38 @@ in
     };
   };
 
+  # Hermes seeds its bundled skills into ~/.hermes/skills with shutil.copy2,
+  # which preserves the source mode — and every Nix store path is read-only.
+  # The copies therefore land 0555 and the agent's own skill_manage patch
+  # (mkstemp beside the target, then rename) fails with EACCES, so a
+  # self-improvement pass over a built-in skill silently logs a traceback and
+  # loses the edit. Seeding happens inside the gateway's startup, which is
+  # Type=simple and reports "started" before it runs, so a fixed delay is not
+  # enough: chmod repeatedly for 30 s and let the idempotent pass catch
+  # whichever iteration the files appear in. partOf re-runs this on a gateway
+  # restart, which is when a version bump seeds the new skills.
+  systemd.services.hermes-skills-writable = {
+    description = "Make Hermes bundled-skill copies writable after seeding";
+    after = [ "hermes-agent.service" ];
+    partOf = [ "hermes-agent.service" ];
+    wantedBy = [ "multi-user.target" ];
+    path = [
+      pkgs.coreutils
+      pkgs.findutils
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      for _ in $(seq 1 15); do
+        find /var/lib/hermes/.hermes/skills -type d ! -perm -u+w -exec chmod u+w {} + 2>/dev/null || true
+        find /var/lib/hermes/.hermes/skills -type f ! -perm -u+w -exec chmod u+w {} + 2>/dev/null || true
+        sleep 2
+      done
+    '';
+  };
+
   sops = {
     # Each sops secret under the "hermes/" prefix in secrets.yaml
     secrets = {
