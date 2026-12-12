@@ -129,6 +129,24 @@ in
       # during the migration does not silently change the model.
       model.default = "deepseek/deepseek-v4.1-flash-1017";
 
+      # web_extract resolves extract_backend → backend → autodetect, so a pinned
+      # `backend: ddgs` (search-only) made extraction fail here. ddgs stays the
+      # search backend; an empty backend lets extract reach the keyless ring.
+      web = {
+        backend = "";
+        search_backend = "ddgs";
+      };
+
+      # Nix evals and builds routinely pass the 180 s default.
+      terminal.timeout = 600;
+
+      # A finite turn cap truncates mid-task without warning; 0.75 emits one
+      # model-visible wrap-up notice before it is hit.
+      agent = {
+        max_turns = 150;
+        budget_warning_ratio = 0.75;
+      };
+
       # Which browser browser_exec launches. Unset, Hermes picks its packaged
       # Chromium (unrunnable on NixOS); this is the first path it consults.
       browser.executable_path = "${pkgs.chromium}/bin/chromium";
