@@ -13,6 +13,12 @@ in
       "network-link-${ethernetDevice}".wantedBy = lib.mkForce [ ];
       "network-addresses-${ethernetDevice}".wantedBy = lib.mkForce [ ];
 
+      # A device stuck activating (e.g. a stale bridge profile) makes
+      # nm-online -s -q time out, which fails switch-to-configuration.
+      # NetworkManager reaches a usable state without this gate, so never
+      # let it block generation switches.
+      "NetworkManager-wait-online".enable = lib.mkForce false;
+
       # Start the driver at boot
       fprintd = {
         wantedBy = [ "multi-user.target" ];
