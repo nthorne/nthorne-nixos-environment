@@ -25,17 +25,17 @@ tag_generation:
 # Switch this host to the config in the working tree, then tag the generation.
 #
 # Two paths, same result:
-#   - a human shell with sudo: `nixos-rebuild switch` as before;
-#   - the Hermes agent (NoNewPrivileges, no sudo): build the toplevel, point
-#     ~/.hermes/hex-target at it and let the reviewed root unit hex-apply do the
-#     activation. Same contract as before this recipe existed, just reachable
-#     through `just switch`.
+#   - an interactive shell: `nixos-rebuild switch` as before, sudo may prompt;
+#   - a non-interactive caller on a host that declares the reviewed apply unit
+#     (hex: the Hermes agent, NoNewPrivileges, cannot sudo at all): build the
+#     toplevel, point ~/.hermes/hex-target at it and start that unit.
 switch: assert_git_clean
   #!/usr/bin/env bash
   set -euo pipefail
-  if sudo -n true 2>/dev/null; then
+  apply_unit=hex-apply
+  if [ -t 0 ]; then
     nixos-rebuild switch --sudo --flake .#
-  else
+  elif systemctl cat "${apply_unit}.service" >/dev/null 2>&1; then
     host=$(hostname)
     toplevel=$(nix build ".#nixosConfigurations.${host}.config.system.build.toplevel" --no-link --print-out-paths)
     case "$toplevel" in
@@ -44,7 +44,10 @@ switch: assert_git_clean
     esac
     target=${HERMES_HOME:-$HOME/.hermes}/hex-target
     ln -sfn "$toplevel" "$target"
-    systemctl start hex-apply
+    systemctl start "${apply_unit}"
+  else
+    echo "no terminal and no ${apply_unit}.service on $(hostname): run 'just switch' from an interactive shell" >&2
+    exit 1
   fi
   rm -f result
   just tag_generation
