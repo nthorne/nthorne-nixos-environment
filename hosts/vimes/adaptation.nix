@@ -335,11 +335,9 @@ in
       "1.1.1.1"
     ];
 
-    interfaces = {
-      enp0s13f0u4u4.useDHCP = true;
-      wlp0s20f3.useDHCP = true;
-    };
-
+    # NetworkManager owns these interfaces and runs DHCP for their profiles.
+    # Declaring useDHCP here also starts dhcpcd for the same devices, which
+    # leaves duplicate default routes and flapping IPv6 routes.
     nat = {
       enable = true;
       internalInterfaces = [ "ve-*" ];
