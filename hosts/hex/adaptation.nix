@@ -246,6 +246,9 @@ in
       "hex/hermes/hermes_backblaze_backup_key_id" = { };
       "hex/hermes/hermes_backblaze_backup_key_value" = { };
       "hex/hermes/hermes_backup_password" = { };
+      # Agent email (openmail plugin): the plugin reads OPENMAIL_API_KEY from the
+      # env, so it has to be rendered here like the other secrets.
+      "hex/hermes/openmail_api_key" = { };
     };
 
     templates."hermes-env" = {
@@ -264,6 +267,9 @@ in
         HERMES_DASHBOARD_BASIC_AUTH_SECRET=${config.sops.placeholder."hex/hermes/dashboard_secret"}
         # gh reads GH_TOKEN itself; the PAT is scoped to Pull requests: write
         GH_TOKEN=${config.sops.placeholder."hex/hermes/github_token"}
+        # OpenMail: the agent's own address. "hermes openmail setup" would write
+        # this into .env, but that file is regenerated from here on every start.
+        OPENMAIL_API_KEY=${config.sops.placeholder."hex/hermes/openmail_api_key"}
         # Weekly backup: rclone uses these for the B2 bucket, and the script
         # encrypts the archive with the password. Rendered here so a reboot
         # cannot drop them.
