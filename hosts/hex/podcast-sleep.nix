@@ -25,12 +25,16 @@ in
       Group = "podcast-sleep";
       StateDirectory = "podcast-sleep";
       StateDirectoryMode = "0755";
-      ExecStart = "${app}/bin/podcast-sleep --feed https://anchor.fm/s/104e3eb08/podcast/rss --state-dir ${stateDir} --base-url ${baseUrl} --keep 5 --max-per-run 5";
-      # 5 episodes × ~25 min of ffmpeg on this CPU.
+      ExecStart = "${app}/bin/podcast-sleep --feed https://anchor.fm/s/104e3eb08/podcast/rss --state-dir ${stateDir} --base-url ${baseUrl} --keep 5 --max-per-run 2";
+      # 2 episodes × ~25 min of ffmpeg on this CPU.
       TimeoutStartSec = "6h";
       Nice = 10;
       IOSchedulingClass = "idle";
     };
+    # A render takes up to an hour; a config switch must neither kill it nor
+    # wait for it (switch-to-configuration would otherwise block on the restart).
+    restartIfChanged = false;
+    stopIfChanged = false;
   };
 
   systemd.timers.podcast-sleep = {
