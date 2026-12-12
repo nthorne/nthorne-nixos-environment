@@ -45,6 +45,11 @@ AD_PAD = 0.8
 RENDER_VERSION = 2
 
 
+def pub_sort(entry: dict) -> datetime:
+    """RFC-2822 strings sort by weekday name, so parse before ordering."""
+    return parsedate_to_datetime(entry["pubdate"])
+
+
 def log(msg: str) -> None:
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
 
@@ -285,7 +290,7 @@ def build_feed(channel: ET.Element, manifest: list[dict], base_url: str, out: Pa
         ch.append(img)
     ET.SubElement(ch, "lastBuildDate").text = format_datetime(datetime.now(timezone.utc))
 
-    for ep in sorted(manifest, key=lambda e: e["pubdate"], reverse=True)[:keep]:
+    for ep in sorted(manifest, key=pub_sort, reverse=True)[:keep]:
         item = ET.SubElement(ch, "item")
         ET.SubElement(item, "title").text = ep["title"]
         ET.SubElement(item, "guid", {"isPermaLink": "false"}).text = ep["guid"]
@@ -342,7 +347,7 @@ def main() -> int:
     if manifest:
         # A reboot can kill a long batch; never leave the published feed behind
         # what is already rendered.
-        manifest.sort(key=lambda e: e["pubdate"], reverse=True)
+        manifest.sort(key=pub_sort, reverse=True)
         build_feed(channel, manifest, args.base_url, state / "rss.xml", args.keep)
 
     if not todo:
@@ -372,13 +377,13 @@ def main() -> int:
             "output_lufs": res.output_lufs,
             "cuts": [[round(a, 1), round(b, 1)] for a, b in res.cuts],
         }]
-        manifest.sort(key=lambda e: e["pubdate"], reverse=True)
+        manifest.sort(key=pub_sort, reverse=True)
         manifest_path.write_text(json.dumps(manifest, indent=1))
         build_feed(channel, manifest, args.base_url, state / "rss.xml", args.keep)
         log(f"  {res.input_lufs:.1f} -> {res.output_lufs:.1f} LUFS, cut {len(res.cuts)} block(s) "
             f"{[tuple(round(x) for x in c) for c in res.cuts]}, {res.size / 1e6:.1f} MB")
 
-    manifest.sort(key=lambda e: e["pubdate"], reverse=True)
+    manifest.sort(key=pub_sort, reverse=True)
     for old in manifest[args.keep:]:
         (audio / old["file"]).unlink(missing_ok=True)
     manifest = manifest[: args.keep]
