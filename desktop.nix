@@ -8,7 +8,7 @@
     enable = true;
     settings = {
       default_session = {
-        command = "${lib.getExe pkgs.tuigreet} --time --asterisks --remember --remember-user-session --sessions ${lib.getExe pkgs.hyprland}";
+        command = "${lib.getExe pkgs.tuigreet} --time --asterisks --remember --remember-user-session --cmd ${lib.getExe' pkgs.hyprland "start-hyprland"}";
       };
     };
   };
