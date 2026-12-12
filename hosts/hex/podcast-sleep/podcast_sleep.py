@@ -13,6 +13,7 @@ Standard library only; ffmpeg/ffprobe come from PATH.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import shutil
@@ -108,7 +109,7 @@ def load_feed(feed_xml: bytes) -> tuple[ET.Element, list[Episode]]:
                 guid=guid,
                 title=(item.findtext("title") or "untitled").strip(),
                 pubdate=pubdate,
-                description=item.findtext("description") or "",
+                description=html.unescape(item.findtext("description") or ""),
                 enclosure_url=enc.get("url", ""),
                 duration_s=parse_duration(item.findtext(f"{{{ITUNES_NS}}}duration")),
                 image_url=img.get("href") if img is not None else None,
@@ -338,6 +339,12 @@ def main() -> int:
         todo = todo[: args.first_run_count]
     todo = todo[: args.max_per_run]
 
+    if manifest:
+        # A reboot can kill a long batch; never leave the published feed behind
+        # what is already rendered.
+        manifest.sort(key=lambda e: e["pubdate"], reverse=True)
+        build_feed(channel, manifest, args.base_url, state / "rss.xml", args.keep)
+
     if not todo:
         log("no new episodes")
     for ep in todo:
@@ -365,7 +372,9 @@ def main() -> int:
             "output_lufs": res.output_lufs,
             "cuts": [[round(a, 1), round(b, 1)] for a, b in res.cuts],
         }]
+        manifest.sort(key=lambda e: e["pubdate"], reverse=True)
         manifest_path.write_text(json.dumps(manifest, indent=1))
+        build_feed(channel, manifest, args.base_url, state / "rss.xml", args.keep)
         log(f"  {res.input_lufs:.1f} -> {res.output_lufs:.1f} LUFS, cut {len(res.cuts)} block(s) "
             f"{[tuple(round(x) for x in c) for c in res.cuts]}, {res.size / 1e6:.1f} MB")
 
