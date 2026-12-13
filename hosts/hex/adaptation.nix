@@ -260,6 +260,9 @@ in
         DISCORD_BOT_TOKEN=${config.sops.placeholder."hex/hermes/discord_bot_token"}
         # Without an allowlist the gateway connects and then denies everyone.
         DISCORD_ALLOWED_USERS=1402392313132482733
+        # The OpenMail adapter has its own sender gate: with this unset it denies
+        # every inbound mail, even one the OpenMail UI filter let through.
+        OPENMAIL_ALLOWED_USERS=niklas.thorne@gmail.com
         HERMES_DASHBOARD_BASIC_AUTH_USERNAME=nthorne
         HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH=${
           config.sops.placeholder."hex/hermes/dashboard_password_hash"
