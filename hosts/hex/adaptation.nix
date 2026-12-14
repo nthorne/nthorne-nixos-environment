@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   private = /etc/nixos/private.nix;
 in
@@ -40,6 +45,35 @@ in
       memtest86.enable = true;
     };
   };
+
+  # nix.gc prunes by age only; hex takes a generation most days.
+  systemd.services.hex-prune-generations = {
+    description = "Drop all but the newest system generations";
+    path = [ pkgs.nix ];
+    environment.HOME = "/root";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.nix}/bin/nix-env -p /nix/var/nix/profiles/system --delete-generations +6";
+    };
+  };
+
+  systemd.timers.hex-prune-generations = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "daily";
+      RandomizedDelaySec = "30 min";
+      Persistent = true;
+    };
+  };
+
+  # Weekly GC leaves the disk full for days after a rebuild.
+  nix.gc = {
+    dates = lib.mkForce "daily";
+    options = lib.mkForce "--delete-older-than 14d";
+  };
+
+  # Lets GC drop shell-only toolchains — 39 GiB of them were pinned here.
+  nix.settings.keep-outputs = lib.mkForce false;
 
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
