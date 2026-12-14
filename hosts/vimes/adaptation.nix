@@ -29,11 +29,15 @@ in
       # to have my home directory decrypted in order to exit successfully.
       # Setting After etc does not work since we only append to that list.
       # Wait 10s between restarts, and allow 30 restarts within a 5 minute window.
-      "home-manager-nthorne".serviceConfig = {
-        Restart = "on-failure";
-        RestartSec = "10s";
-        StartLimitIntervalSec = "300";
-        StartLimitBurst = 30;
+      "home-manager-nthorne" = {
+        serviceConfig = {
+          Restart = "on-failure";
+          RestartSec = "10s";
+        };
+        # StartLimit* are [Unit] settings; serviceConfig renders them into
+        # [Service], where systemd ignores them.
+        startLimitIntervalSec = 300;
+        startLimitBurst = 30;
       };
 
       # SystemD service hardening - Phase 2
