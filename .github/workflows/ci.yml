@@ -202,6 +202,84 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
 
+  vulnix:
+    name: Vulnix ${{ matrix.host }}
+    needs: changes
+    if: needs.changes.outputs.build != '' && needs.changes.outputs.build != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.changes.outputs.build) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: cachix/install-nix-action@v31
+
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 6G
+
+      - name: NVD cache key
+        id: week
+        run: echo "week=$(date -u +%G%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore vulnix NVD cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/vulnix
+          key: vulnix-${{ runner.os }}-${{ steps.week.outputs.week }}
+          restore-keys: vulnix-${{ runner.os }}-
+
+      # Report-only: findings never fail the job, they land in the step summary.
+      - name: Scan build
+        env:
+          HOST: ${{ matrix.host }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          attr=".#nixosConfigurations.${HOST}.config.system.build.toplevel.drvPath"
+          scan() {
+            local rc=0
+            nix run nixpkgs#vulnix -- --json -w vulnix-whitelist.toml "$1" > "$2" || rc=$?
+            # 0 = clean, 2 = advisories found; anything else is a real failure.
+            if [ "$rc" -gt 2 ]; then
+              echo "vulnix failed with exit code $rc" >&2
+              exit "$rc"
+            fi
+          }
+
+          pr_drv="$(nix eval --raw --override-input nix-secrets "$NIX_SECRETS_STUB" "$attr")"
+          scan "$pr_drv" pr.json
+
+          base_args=()
+          if [ -n "${BASE_SHA:-}" ]; then
+            git worktree add --detach ../base "$BASE_SHA" >/dev/null
+            base_drv="$(cd ../base && nix eval --raw \
+              --override-input nix-secrets "$NIX_SECRETS_STUB" "$attr")"
+            git worktree remove --force ../base >/dev/null
+            scan "$base_drv" base.json
+            base_args=(--base base.json)
+          fi
+
+          python3 ci/vulnix-report.py "${base_args[@]}" --label "$HOST" \
+            --summary "$GITHUB_STEP_SUMMARY" pr.json
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vulnix-${{ matrix.host }}
+          path: |
+            pr.json
+            base.json
+          if-no-files-found: ignore
+
   build:
     name: Build ${{ matrix.host }}
     needs: changes
