@@ -159,9 +159,11 @@ in
     ];
 
     settings = {
-      # Matches what the per-user install runs today, so the config merge
-      # during the migration does not silently change the model.
-      model.default = "deepseek/deepseek-v4.1-flash-1017";
+      # DeepSeek's 2026-12-14 snapshot: the coding-agent/computer-use update with
+      # parallel tool calls. Per-token cost is a wash against 1017 at the same
+      # provider tier ($0.034/$0.40 vs $0.036/$0.50); the trade is pricier cache
+      # reads and 44 endpoints instead of 63.
+      model.default = "deepseek/deepseek-v4.1-flash-1214";
 
       # web_extract resolves extract_backend → backend → autodetect, so a pinned
       # `backend: ddgs` (search-only) made extraction fail here. ddgs stays the
