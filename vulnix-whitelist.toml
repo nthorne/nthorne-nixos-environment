@@ -1,0 +1,8 @@
+# Accepted false positives for the CI vulnix scan.
+# Rules match a package ("<name>-<version>" or just "<name>") and optionally a
+# CVE list plus an `until` date, after which the rule expires on its own.
+#
+# ["libfoo-1.2"]
+# cve = ["CVE-2026-1234"]
+# until = "2027-01-01"
+# comment = "not exploitable in this configuration"
