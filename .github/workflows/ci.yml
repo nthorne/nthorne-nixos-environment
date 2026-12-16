@@ -258,8 +258,9 @@ jobs:
           scan "$pr_drv" pr.json
 
           base_args=()
-          if [ -n "${BASE_SHA:-}" ]; then
-            git worktree add --detach ../base "$BASE_SHA" >/dev/null
+          base_sha="${BASE_SHA:-$(git rev-parse --verify -q HEAD^ || true)}"
+          if [ -n "$base_sha" ]; then
+            git worktree add --detach ../base "$base_sha" >/dev/null
             base_drv="$(cd ../base && nix eval --raw \
               --override-input nix-secrets "$NIX_SECRETS_STUB" "$attr")"
             git worktree remove --force ../base >/dev/null
