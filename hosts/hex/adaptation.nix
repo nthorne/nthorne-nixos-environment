@@ -159,9 +159,7 @@ in
     ];
 
     settings = {
-      # Matches what the per-user install runs today, so the config merge
-      # during the migration does not silently change the model.
-      model.default = "deepseek/deepseek-v4.1-flash-1017";
+      model.default = "deepseek/deepseek-v4.1-flash-1214";
 
       # web_extract resolves extract_backend → backend → autodetect, so a pinned
       # `backend: ddgs` (search-only) made extraction fail here. ddgs stays the
