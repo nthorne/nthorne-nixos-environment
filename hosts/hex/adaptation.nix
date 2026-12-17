@@ -31,6 +31,13 @@ in
       };
   };
 
+  # Cold reset on reboot. A warm reset leaves the SATA device in a state this
+  # PCH's firmware cannot enumerate: the next POST stops at "no bootable device
+  # found" and only a physical power-on brings it back. That is a firmware
+  # quirk of the DN2820FYK, not the old drive, so it stays after the hang
+  # workarounds in watchdog.nix were retired.
+  boot.kernelParams = [ "reboot=c" ];
+
   boot.loader = {
     # Use the GRUB 2 boot loader.
     grub = {
