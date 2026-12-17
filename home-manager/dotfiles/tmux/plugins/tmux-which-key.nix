@@ -1,6 +1,6 @@
 {
-pkgs,
-...
+  pkgs,
+  ...
 }:
 let
   ext-tmux-which-key = pkgs.tmuxPlugins.mkTmuxPlugin {
@@ -24,13 +24,13 @@ in
 {
   programs.tmux = {
     plugins = [
-        {
-          plugin = ext-tmux-which-key;
-          extraConfig = ''
-            set -g @which-key-key 'Space'
-            set -g @which-key-width '70%'
-          '';
-        }
+      {
+        plugin = ext-tmux-which-key;
+        extraConfig = ''
+          set -g @which-key-key 'Space'
+          set -g @which-key-width '70%'
+        '';
+      }
     ];
   };
 }
