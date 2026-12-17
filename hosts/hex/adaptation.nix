@@ -8,7 +8,7 @@ let
   private = /etc/nixos/private.nix;
 in
 {
-  imports = (if builtins.pathExists private then [ private ] else [ ]);
+  imports = if builtins.pathExists private then [ private ] else [ ];
 
   networking = {
     hostName = "hex";
@@ -46,23 +46,25 @@ in
     };
   };
 
-  # nix.gc prunes by age only; hex takes a generation most days.
-  systemd.services.hex-prune-generations = {
-    description = "Drop all but the newest system generations";
-    path = [ pkgs.nix ];
-    environment.HOME = "/root";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.nix}/bin/nix-env -p /nix/var/nix/profiles/system --delete-generations +6";
+  systemd = {
+    # nix.gc prunes by age only; hex takes a generation most days.
+    services.hex-prune-generations = {
+      description = "Drop all but the newest system generations";
+      path = [ pkgs.nix ];
+      environment.HOME = "/root";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.nix}/bin/nix-env -p /nix/var/nix/profiles/system --delete-generations +6";
+      };
     };
-  };
 
-  systemd.timers.hex-prune-generations = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "daily";
-      RandomizedDelaySec = "30 min";
-      Persistent = true;
+    timers.hex-prune-generations = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "daily";
+        RandomizedDelaySec = "30 min";
+        Persistent = true;
+      };
     };
   };
 

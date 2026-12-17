@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 let
   app = pkgs.callPackage ./podcast-sleep { };
 
@@ -59,13 +59,15 @@ in
         }
       ];
       root = stateDir;
-      locations."/" = {
-        return = "404";
+      locations = {
+        "/" = {
+          return = "404";
+        };
+        "/rss.xml" = {
+          extraConfig = "default_type application/rss+xml; add_header Cache-Control \"no-cache\";";
+        };
+        "/audio/".extraConfig = "add_header Cache-Control \"public, max-age=86400\";";
       };
-      locations."/rss.xml" = {
-        extraConfig = "default_type application/rss+xml; add_header Cache-Control \"no-cache\";";
-      };
-      locations."/audio/".extraConfig = "add_header Cache-Control \"public, max-age=86400\";";
     };
   };
 

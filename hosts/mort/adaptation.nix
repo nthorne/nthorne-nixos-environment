@@ -17,9 +17,24 @@
     tmux
   ];
 
-  # nvim comes from nixvim through Home Manager; keep a plain vim for root so
-  # `sudo vim /etc/nixos/...` still works.
-  users.users.root.packages = with pkgs; [ vim ];
+  users = {
+    # nvim comes from nixvim through Home Manager; keep a plain vim for root so
+    # `sudo vim /etc/nixos/...` still works.
+    users = {
+      root.packages = with pkgs; [ vim ];
+
+      # Define a user account. Don't forget to set a password with ‘passwd’.
+      nthorne = {
+        isNormalUser = true;
+        uid = 1001;
+        extraGroups = [ "wheel" ];
+        createHome = true;
+        home = "/home/nthorne";
+        shell = pkgs.zsh;
+      };
+    };
+    defaultUserShell = pkgs.zsh;
+  };
 
   environment.pathsToLink = [
     "/share/applications"
@@ -29,18 +44,7 @@
     allowUnfree = true;
   };
 
-  # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users.nthorne = {
-    isNormalUser = true;
-    uid = 1001;
-    extraGroups = [ "wheel" ];
-    createHome = true;
-    home = "/home/nthorne";
-    shell = pkgs.zsh;
-  };
-
   programs.zsh.enable = true;
-  users.defaultUserShell = pkgs.zsh;
 
   nix.optimise.automatic = true;
 
