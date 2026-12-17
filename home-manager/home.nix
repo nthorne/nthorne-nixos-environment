@@ -24,7 +24,7 @@ in
 {
   imports = [
     ./dotfiles/zsh.nix
-    (import ./dotfiles/tmux.nix args)
+    (import ./dotfiles/tmux args)
     ./dotfiles/editor.nix
 
     flake-inputs.nix-index-database.homeModules.default
