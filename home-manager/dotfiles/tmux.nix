@@ -103,6 +103,9 @@ in
         bind -N "Resize pane up" -r K resize-pane -U 5
         bind -N "Resize pane right" -r L resize-pane -R 5
 
+        bind -N "Open pane resize table" -T prefix R switch-client -T pane-resize-table
+        bind -N "Set pane width to 30%" -T pane-resize-table 3 resize-pane -x 30%
+        bind -N "Set pane width to 70%" -T pane-resize-table 7 resize-pane -x 70%
 
         # Use vim-ish copy-mode
         unbind [
