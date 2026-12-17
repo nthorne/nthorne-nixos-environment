@@ -21,8 +21,8 @@
   };
 
   programs.tmux.extraConfig = ''
-    bind t display-popup -E "tms"
-    bind T display-popup -E "tms switch"
-    bind W display-popup -E "tms windows"
+    bind -N "Find or create tmux session" t display-popup -E "tms"
+    bind -N "Switch tmux session" T display-popup -E "tms switch"
+    bind -N "Choose tmux window" W display-popup -E "tms windows"
   '';
 }
