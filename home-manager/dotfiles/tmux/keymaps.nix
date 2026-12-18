@@ -93,5 +93,7 @@
     bind -N "Open coding agent in horizontal split" -T coding-agent-table | split-window -h -c '#{pane_current_path}' -p 40 '${config.tmux.codingagent}'
     bind -N "Open coding agent in vertical split" -T coding-agent-table - split-window -v -c '#{pane_current_path}' -p 40 '${config.tmux.codingagent}'
     bind -N "Open coding agent in popup" -T coding-agent-table p display-popup -E -d '#{pane_current_path}' -w 80% -h 80% '${config.tmux.codingagent}'
+
+    bind -N "Search text in pane with tmux-fingers" f run -b "#{@fingers-cli} start #{pane_id}"
   '';
 }
