@@ -83,6 +83,13 @@
 
       system = "x86_64-linux";
 
+      # The hermes-agent flake leaves `version` at its 0.0.0 default (a flake
+      # source has no git tags), so the install stamp reports 0.0.0 and
+      # version-gated features (Hermes Mobile push needs >= 0.23.6) refuse to
+      # enable. Take the release version from the locked source's pyproject.
+      hermes-agent-version =
+        (builtins.fromTOML (builtins.readFile "${hermes-agent}/pyproject.toml")).project.version;
+
       # These are modules that are common across all my systems.
       common-modules = [
         ./nix-settings.nix
@@ -153,6 +160,11 @@
           ./hosts/hex/podcast-sleep.nix
           sops-nix.nixosModules.sops
           hermes-agent.nixosModules.default
+          {
+            services.hermes-agent.package = hermes-agent.packages.${system}.default.override {
+              version = hermes-agent-version;
+            };
+          }
           {
             sops.defaultSopsFile = "${inputs.nix-secrets}/secrets.yaml";
             sops.age.keyFile = "/home/nthorne/.config/sops/age/keys.txt";
