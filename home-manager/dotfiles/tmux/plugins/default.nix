@@ -18,6 +18,7 @@ in
 
   config = {
     programs.tmux.plugins = with pkgs.tmuxPlugins; [
+      fingers
       open
       sessionist
       vim-tmux-navigator
