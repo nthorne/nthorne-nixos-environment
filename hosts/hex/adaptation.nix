@@ -216,6 +216,38 @@ in
 
       platforms.discord.require_mention = false;
 
+      # Lets a new Eden thread read the channel's other threads. server_actions keeps the
+      # discord tool read-only: fetch_messages is the only action it can call.
+      platform_toolsets.discord = [
+        "browser"
+        "clarify"
+        "code_execution"
+        "computer_use"
+        "connections"
+        "cronjob"
+        "delegation"
+        "discord"
+        "file"
+        "image_gen"
+        "memory"
+        "session_search"
+        "skills"
+        "terminal"
+        "todo"
+        "tts"
+        "vision"
+        "web"
+      ];
+
+      discord.server_actions = [ "fetch_messages" ];
+
+      platforms.discord.channel_overrides."1581238004737900635".system_prompt = ''
+        In threads of this channel, before answering the first message of a new thread, load context
+        from the rest of the Eden channel with the discord tool's fetch_messages: the parent channel
+        1581238004737900635 and every thread listed for it in ~/.hermes/channel_directory.json
+        (entries whose name contains '#eden-sx-31-winter-eden'; use the thread_id). Limit 50 messages each.
+      '';
+
       # Chat verbosity on Discord: final answers only, no "💻 terminal …" bubble
       # per tool call. A hand edit to ~/.hermes/config.yaml does not survive an
       # activation (Nix wins the merge), so it belongs here.
