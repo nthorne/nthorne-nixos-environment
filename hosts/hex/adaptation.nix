@@ -241,6 +241,9 @@ in
 
       discord.server_actions = [ "fetch_messages" ];
 
+      # Destructive slash commands (/new, /clear, /undo) run without a confirm prompt.
+      approvals.destructive_slash_confirm = false;
+
       platforms.discord.channel_overrides."1581238004737900635".system_prompt = ''
         In threads of this channel, before answering the first message of a new thread, load context
         from the rest of the Eden channel with the discord tool's fetch_messages: the parent channel
