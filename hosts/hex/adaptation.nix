@@ -1,6 +1,32 @@
 { config, pkgs, ... }:
 let
   private = /etc/nixos/private.nix;
+
+  # Antigravity CLI worker binary.
+  antigravity-cli = pkgs.stdenvNoCC.mkDerivation {
+    pname = "antigravity-cli";
+    version = "1.6.3";
+
+    src = pkgs.fetchurl {
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/linux-x64/cli_linux_x64.tar.gz";
+      hash = "sha512-9UAH73qq/qNlNUWXgMRFD4a/N8QCUDqH2IA2NkVADqtj/aGfzy3rVeRRu/kBlo7OFZDmSKkeQ746wHIxTOEQTw==";
+    };
+
+    sourceRoot = ".";
+    dontConfigure = true;
+    dontBuild = true;
+
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 antigravity $out/bin/agy
+      runHook postInstall
+    '';
+
+    meta.mainProgram = "agy";
+  };
 in
 {
   imports = (if builtins.pathExists private then [ private ] else [ ]);
@@ -118,10 +144,12 @@ in
     # browser_exec unusable on this host. git-crypt is the smudge/clean filter
     # for the git-crypt'd Obsidian vault (~/src/notes): git re-executes it by
     # name, so it has to be on this PATH rather than fetched per invocation.
+    # agy is the Antigravity CLI worker.
     extraPackages = [
       pkgs.openssh
       pkgs.chromium
       pkgs.git-crypt
+      antigravity-cli
     ];
 
     settings = {
