@@ -301,6 +301,10 @@ in
     };
   };
 
+  # agy's bundled self-updater replaces its binary on every check; the store
+  # copy is read-only, so the attempt just fails. Must be "true", not "1".
+  systemd.services.hermes-agent.environment.AGY_CLI_DISABLE_AUTO_UPDATE = "true";
+
   # Hermes seeds its bundled skills into ~/.hermes/skills with shutil.copy2,
   # which preserves the source mode — and every Nix store path is read-only.
   # The copies therefore land 0555 and the agent's own skill_manage patch
