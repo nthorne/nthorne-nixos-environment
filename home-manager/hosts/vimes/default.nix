@@ -1,10 +1,13 @@
 {
+  config,
+  lib,
   pkgs,
   ...
 }@args:
 {
   imports = [
     (import ../workstation.nix args)
+    (import ../../packages/antigravity-cli args)
   ];
 
   home.packages =
@@ -30,6 +33,8 @@
     "vimes/ssh_keys/rsa_pub".path = "/home/nthorne/.ssh/id_rsa.pub";
     "vimes/ssh_keys/rsa_secret".path = "/home/nthorne/.ssh/id_rsa";
   };
+
+  tmux.codingagent = lib.getExe config.programs.antigravity-cli.package;
 
   programs = {
     ssh = {
