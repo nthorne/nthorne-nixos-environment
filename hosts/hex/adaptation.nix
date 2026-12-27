@@ -32,6 +32,39 @@ let
 
     meta.mainProgram = "agy";
   };
+
+  # Cua computer-use driver, pinned to the version Hermes PM pins (0.82.1);
+  # Hermes points at it via HERMES_CUA_DRIVER_CMD.
+  cua-driver = pkgs.stdenvNoCC.mkDerivation {
+    pname = "cua-driver";
+    version = "0.82.1";
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.82.1/cua-driver-rs-0.82.1-linux-x86_64-binary.tar.gz";
+      hash = "sha256-DpvfttJjQuVYXC/VKIjecUQPEjEF0TVvJ4WJ+bgMrv0=";
+    };
+
+    sourceRoot = ".";
+    dontConfigure = true;
+    dontBuild = true;
+
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [
+      pkgs.libxkbcommon
+      pkgs.libX11
+      pkgs.libXi
+      pkgs.libXtst
+      pkgs.stdenv.cc.cc.lib
+    ];
+
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 cua-driver $out/bin/cua-driver
+      runHook postInstall
+    '';
+
+    meta.mainProgram = "cua-driver";
+  };
 in
 {
   imports = if builtins.pathExists private then [ private ] else [ ];
@@ -188,11 +221,27 @@ in
     # for the git-crypt'd Obsidian vault (~/src/notes): git re-executes it by
     # name, so it has to be on this PATH rather than fetched per invocation.
     # agy is the Antigravity CLI worker.
+    # The rest are Bot Desktop: TigerVNC Xvnc and the Xfce core the screen
+    # launcher starts (hermes computer-use screen status lists them).
     extraPackages = [
       pkgs.openssh
       pkgs.chromium
       pkgs.git-crypt
       antigravity-cli
+      cua-driver
+      pkgs.tigervnc
+      pkgs.xfce.xfwm4
+      pkgs.xfce.xfce4-panel
+      pkgs.xfce.xfdesktop
+      pkgs.xfce.xfce4-settings
+      pkgs.xfce.xfce4-terminal
+      pkgs.xorg.xauth
+      pkgs.xorg.xdpyinfo
+      pkgs.xorg.setxkbmap
+      pkgs.xorg.xprop
+      pkgs.xorg.xsetroot
+      pkgs.xorg.xset
+      pkgs.dbus
     ];
 
     settings = {
@@ -219,6 +268,11 @@ in
       # Which browser browser_exec launches. Unset, Hermes picks its packaged
       # Chromium (unrunnable on NixOS); this is the first path it consults.
       browser.executable_path = "${pkgs.chromium}/bin/chromium";
+
+      # Bot Desktop: show the agent's own browsing on its screen and bring the
+      # screen up on the first computer_use / headed browser call.
+      browser.headed = true;
+      bot_desktop.auto_start = true;
 
       # Browser-hosted web app, served by the gateway's own HTTP listener.
       # The webapp accepts only a loopback or a wildcard bind; a wildcard
@@ -304,6 +358,11 @@ in
   # agy's bundled self-updater replaces its binary on every check; the store
   # copy is read-only, so the attempt just fails. Must be "true", not "1".
   systemd.services.hermes-agent.environment.AGY_CLI_DISABLE_AUTO_UPDATE = "true";
+
+  # cua-driver is packaged here, not installed by Hermes PM (PM's download is a
+  # generic-glibc binary NixOS refuses to start).
+  systemd.services.hermes-agent.environment.HERMES_CUA_DRIVER_CMD = "${cua-driver}/bin/cua-driver";
+  systemd.services.hermes-backend.environment.HERMES_CUA_DRIVER_CMD = "${cua-driver}/bin/cua-driver";
 
   # Hermes seeds its bundled skills into ~/.hermes/skills with shutil.copy2,
   # which preserves the source mode — and every Nix store path is read-only.
