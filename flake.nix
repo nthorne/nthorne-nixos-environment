@@ -136,6 +136,7 @@
           ./hosts/vimes/hardware-config/hardware-config-generated.nix
           ./hosts/vimes/adaptation.nix
           ./desktop.nix
+          ./security-scan.nix
           sops-nix.nixosModules.sops
         ];
       };
@@ -147,6 +148,7 @@
           ./hosts/laptop/hardware-configuration.nix
           ./hosts/laptop/adaptation.nix
           ./desktop.nix
+          ./security-scan.nix
         ];
       };
 
@@ -158,6 +160,7 @@
           ./hosts/hex/adaptation.nix
           ./hosts/hex/hermes-admin.nix
           ./hosts/hex/podcast-sleep.nix
+          ./security-scan.nix
           sops-nix.nixosModules.sops
           hermes-agent.nixosModules.default
           {
@@ -175,6 +178,9 @@
       mort-modules = mkHostModules {
         hostname = "mort";
         hostModule = ./hosts/mort/adaptation.nix;
+        extraModules = [
+          ./security-scan.nix
+        ];
       };
 
       wifiDevice = "wlp0s20f3";
